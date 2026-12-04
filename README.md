@@ -2,18 +2,32 @@
 
 A fork of [Ayuto/EventScripts-Emulator](https://github.com/Ayuto/EventScripts-Emulator) packaged to run **EventScripts-format WCS races** (such as the [Content-Package-Master-Collection](https://github.com/ManifestManah/Content-Package-Master-Collection)) on a **Windows 7 CS:S dedicated server** with the Windows 7 builds of Source.Python.
 
-This repo is one piece of a stack. It is meant to be used **together with**:
+## Part of the Windows 7 CS:S + WCS stack
 
-| Layer | What to use |
-|---|---|
-| Metamod:Source | official Metamod 1.12 (32-bit files need no fork) |
-| SourceMod | [FootMassage1/sourcemod-Win7](https://github.com/FootMassage1/sourcemod-Win7) (1.12.0.7266 build that runs natively on Windows 7, no VxKex) |
-| Source.Python | [FootMassage1/Source.Python-Win7](https://github.com/FootMassage1/Source.Python-Win7) (Python 3.13.18 via [PythonVista](https://github.com/adang1345/PythonVista)) |
-| WCS | [srpg/WCS, branch `Fixed`](https://github.com/srpg/WCS/tree/Fixed) |
-| Races/items | [ManifestManah/Content-Package-Master-Collection](https://github.com/ManifestManah/Content-Package-Master-Collection) |
-| **EventScripts emulator** | **this repo** |
+This repo is one of three releases that together run **WCS (Warcraft: Source) on a Windows 7 Counter-Strike: Source server**, with no VxKex or other compatibility layer. Each does a different job. The full setup needs all three, plus the third-party pieces listed below.
 
-It is not a standalone install: install the layers above first and confirm Source.Python and WCS load, then add this.
+| Release | What it does | Depends on |
+|---|---|---|
+| [sourcemod-Win7](https://github.com/FootMassage1/sourcemod-Win7) | SourceMod 1.12 that loads on Windows 7. Provides the admin system and SourceMod plugins, including the Master Collection's `custom_ManifestCommandLibrary.smx`. | Metamod:Source |
+| [Source.Python-Win7](https://github.com/FootMassage1/Source.Python-Win7) | Source.Python with Python 3.13 for Windows 7. WCS is a Source.Python plugin, so nothing else in the stack runs without this. | Metamod:Source |
+| [EventScripts-Emulator-Win7](https://github.com/FootMassage1/EventScripts-Emulator-Win7) | Runs old EventScripts-format content as a Source.Python plugin. The Master Collection's 270+ races are in that format, so WCS needs it to load them. | Source.Python-Win7 |
+
+SourceMod and Source.Python do not depend on each other; both load through Metamod. The emulator runs inside Source.Python, and WCS uses the emulator to read the races.
+
+**Third-party pieces:**
+- [Metamod:Source](https://www.metamodsource.net/) 1.12 (the official 32-bit files work as they are)
+- [srpg/WCS, branch `Fixed`](https://github.com/srpg/WCS/tree/Fixed)
+- [ManifestManah/Content-Package-Master-Collection](https://github.com/ManifestManah/Content-Package-Master-Collection) (races and items)
+
+**Install order:**
+1. Metamod:Source, then check the server starts.
+2. [sourcemod-Win7](https://github.com/FootMassage1/sourcemod-Win7)
+3. [Source.Python-Win7](https://github.com/FootMassage1/Source.Python-Win7)
+4. WCS (`Fixed` branch)
+5. [EventScripts-Emulator-Win7](https://github.com/FootMassage1/EventScripts-Emulator-Win7)
+6. The Master Collection. Load order in `autoexec.cfg` matters: `es_emulator`, then `wcs`, then `commandsx`.
+
+Tested together on Windows 7 with the current CS:S dedicated server: all three load and WCS runs with the Master Collection's races.
 
 ## What differs from upstream
 
