@@ -5,7 +5,6 @@
 import re
 
 from contextlib import contextmanager
-from ctypes.util import find_library
 
 # Source.Python
 #   Core
@@ -119,6 +118,9 @@ if PLATFORM == 'windows':
     clib = memory.find_binary('msvcrt.dll')
     tier1 = memory.find_binary('bin/tier0')
 else:
+    # Imported lazily: "import ctypes" is never executed on Windows, where a
+    # mismatched _ctypes.pyd / python313.dll pair can crash the server.
+    from ctypes.util import find_library
     clib_path = find_library('c')
     if clib_path is None:
         raise ValueError('Unable to find C library.')

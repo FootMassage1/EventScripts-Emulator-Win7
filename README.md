@@ -1,43 +1,82 @@
-# EventScripts-Emulator
-A [Source.Python](http://forums.sourcepython.com/) plugin that is able to run [EventScripts](http://forums.eventscripts.com/index.php) addons.
+# EventScripts-Emulator for Windows 7 (Python 3.13) — WCS edition
 
-# Development status
-Most of the work is already done. The following is a list of things that need to be done.
+A fork of [Ayuto/EventScripts-Emulator](https://github.com/Ayuto/EventScripts-Emulator) packaged to run **EventScripts-format WCS races** (such as the [Content-Package-Master-Collection](https://github.com/ManifestManah/Content-Package-Master-Collection)) on a **Windows 7 CS:S dedicated server** with the Windows 7 builds of Source.Python.
 
-## General
-1. Add the possibility to unload the emulator.
-2. Do extensive testings
+This repo is one piece of a stack. It is meant to be used **together with**:
 
-## Python
-1. Implement es.old_mexec()
-2. Implement es.physics('start', ...)
-3. Implement es.regexec()
+| Layer | What to use |
+|---|---|
+| Metamod:Source | official Metamod 1.12 (32-bit files need no fork) |
+| SourceMod | [FootMassage1/sourcemod-Win7](https://github.com/FootMassage1/sourcemod-Win7) (1.12.0.7266 build that runs natively on Windows 7, no VxKex) |
+| Source.Python | [FootMassage1/Source.Python-Win7](https://github.com/FootMassage1/Source.Python-Win7) (Python 3.13.18 via [PythonVista](https://github.com/adang1345/PythonVista)) |
+| WCS | [srpg/WCS, branch `Fixed`](https://github.com/srpg/WCS/tree/Fixed) |
+| Races/items | [ManifestManah/Content-Package-Master-Collection](https://github.com/ManifestManah/Content-Package-Master-Collection) |
+| **EventScripts emulator** | **this repo** |
 
-## ESS
-1. Implement pycmd_register
+It is not a standalone install: install the layers above first and confirm Source.Python and WCS load, then add this.
 
-## Console variables
-1. Implement mattie_eventscripts
-2. Implement eventscripts_debug_showfunctions
-3. Implement mattie_python
+## What differs from upstream
 
-# Installation/Usage
-On Windows you might need to install the 32bit version of ``Visual C++ Redistributable for Visual Studio 2015`` if it missing on your system:
-https://www.microsoft.com/en-US/download/details.aspx?id=48145
+- `helpers.py`: `ctypes.util.find_library` is imported lazily, only on non-Windows platforms. On Windows the import is never executed. In testing on Windows 7 with the Source.Python-Win7 bundle, a top-level `import ctypes` crashed srcds with an access violation. The likely cause is that the bundle's `_ctypes.pyd` comes from Python 3.13.2 while `python313.dll` is PythonVista's 3.13.18, but that is a suspicion, not a proven cause. Avoiding the import is what made the emulator load.
+- `keymenulib.py`: removed a stray `)` that was a syntax error.
+- Removed `packages/site-packages/lib2to3` (a stale Python 3.5.1 copy). The Python 3.13 copy in `packages/custom/lib2to3` is the one used.
+- `wcs-extras/`: the pieces WCS needs on top of the emulator, taken from [ManifestManah/EventScripts-Emulator-For-WCS](https://github.com/ManifestManah/EventScripts-Emulator-For-WCS): the `wcs/tools` EventScripts addons (`wcs_essentials`, `commands`, `mani_gravityfix`, `abilitys`), the `commandsx` Source.Python plugin, the SourceMod plugin `custom_ManifestCommandLibrary.smx` (with source), and the effect materials/models/sounds.
 
-1. Put ``es_emulator`` in ``../addons/source-python/plugins/``
-2. Load the EventScripts Emulator with ``sp plugin load es_emulator``
-3. Put the EventScripts addon you would like to run in ``../addons/source-python/plugins/es_emulator/eventscripts/``.
-4. Run the server command ``ese convert <your addon name>`` to run the Python 2 to 3 converter.
-5. Load the addon via ``es_load <your addon>``.
+Everything else is unchanged upstream code (based on upstream commit `469a131`). It includes `muparser.cp313-win32.pyd`, a 32-bit Python 3.13 build of the muparser binding.
 
-Funny side note: You can also use the EventScripts API in Source.Python plugins.
+## Tested on
 
-# Differences
+Windows 7, the latest CS:S dedicated server at the time of testing (December 2026), Metamod 1.12, SourceMod 1.12.0.7266 (Win7 fork), Source.Python-Win7, srpg/WCS `Fixed`, and the Master Collection. WCS loads with ESC support enabled, the emulator loads, and the races load.
 
-* es.getuserid() also works with SteamID3. A possible crash has also been fixed when using handles.
+## Requirements
 
-# Note
-I took the original EventScripts libraries from the latest release and adapted them to work with Python 3. I have also removed the example addons like ``mugmod`` or ``slingshot`` to keep it simple.
+- Windows 7 SP1 with the stack above already working.
+- [Visual C++ 2015–2022 Redistributable, **x86**](https://aka.ms/vs/17/release/vc_redist.x86.exe). The muparser module needs `msvcp140.dll`, which the Source.Python-Win7 package does not include. A Windows 7 machine may also need the Universal C Runtime update (KB2999226) before the redistributable installs.
 
-Unlike EventScripts this emulator also supports CS:GO. Though, es.usermsg()/es_usermsg is not supported. Use the usermsg library directly.
+## Install
+
+Paths are relative to your server's `cstrike` folder.
+
+1. **Remove old emulator files**, if you have any. Do not merge over them:
+   - `addons\source-python\plugins\es_emulator\`
+   - `addons\source-python\plugins\commandsx\`
+   - `addons\source-python\packages\custom\muparser.cp36-win32.pyd` and any `muparser*.so`
+   - `addons\source-python\packages\site-packages\lib2to3\`
+2. **Copy `addons\`** from this repo into `cstrike\`.
+3. **Copy `wcs-extras\cstrike\`** contents (`addons`, `materials`, `models`, `sound`) into `cstrike\`. Put the effect files on FastDL too if you use it.
+4. **Install WCS** from srpg/WCS `Fixed` and the **Master Collection** as their READMEs describe. Copy the Master Collection's `addons`, `cfg` and `resource` folders into `cstrike\`.
+5. **`cfg\autoexec.cfg`** must load things in this order, emulator first:
+   ```
+   sp plugin load es_emulator
+   sp plugin load wcs
+   sp plugin load commandsx
+   es_load wcs/tools/wcs_essentials
+   es_load popup
+   ```
+   The Master Collection's own `autoexec.cfg` already has this, followed by its `es_load wcs/loaders/racepack_*` lines.
+6. Start the server. Loading 270+ races takes a while. Wait for the "Server is hibernating" line.
+
+`wcs` or `wcsmenu` in chat opens the menu and `changerace` picks a race. Put your SteamID in `cfg\source-python\wcs\privileges.json` for admin access.
+
+## Troubleshooting
+
+- **"No races found (ESC: True)":** the Master Collection (`cfg\source-python\wcs\races.ini` and the loaders) is not installed yet.
+- **`No module named 'muparser'`:** a stale cp36 muparser is still in `packages\custom`, or the VC++ x86 runtime is missing.
+- **Crash or hang at startup:** add this at the very top of `plugins\es_emulator\es_emulator.py`. It writes Python tracebacks to a file even on a hard crash:
+  ```python
+  import faulthandler
+  _fault_file = open(r'C:\cssserver\cstrike\es_fault.log', 'w')
+  faulthandler.enable(file=_fault_file, all_threads=True)
+  ```
+  Console `print` output is not captured by `-condebug`, so use this file for crashes.
+- **Other plugins crash on `import ctypes`:** that is the Python bundle mismatch described above. It lives in the Source.Python packaging, not in this emulator.
+
+## Credits and licensing
+
+- EventScripts Emulator by [Ayuto](https://github.com/Ayuto). Upstream has no `LICENSE` file as of the commit this fork is based on, so check with the author before redistributing beyond this fork. The bundled EventScripts libraries carry their own `eventscripts/license.txt`.
+- `wcs-extras/` content by [ManifestManah](https://github.com/ManifestManah). I did not find a license file in the sources I used, so the same caveat applies.
+- WCS by Tha Pwned and srpg (`Fixed` branch). Python 3.13 for Windows 7 by [adang1345 (PythonVista)](https://github.com/adang1345/PythonVista).
+
+## Upstream usage notes
+
+The upstream emulator can also run any EventScripts addon placed in `plugins\es_emulator\eventscripts\`. Run `ese convert <addon name>` to run the Python 2 to 3 converter, then `es_load <addon name>`. Upstream's development status and known gaps are in the [original README](https://github.com/Ayuto/EventScripts-Emulator#readme).

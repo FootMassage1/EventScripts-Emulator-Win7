@@ -112,7 +112,7 @@ class Keymenu_keymenu(object):
                 self.popup.unsendPage(pUsers, pPage)
             else:
                 self.popup.unsend(pUsers)
-            es.dbgmsg(1, f"Keymenulib: Unsend keymenu '{self.name}' from users '{pUsers}'"))
+            es.dbgmsg(1, f"Keymenulib: Unsend keymenu '{self.name}' from users '{pUsers}'")
         else:
             es.dbgmsg(0, f"keymenu: Could not unsend keymenu '{self.name}', the popup object was not created!")
     def update(self, keygroup = None):
